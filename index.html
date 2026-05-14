@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JWSB Safety Training Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#0a0e1a;--sur:#111827;--sur2:#1a2236;--bdr:#1e2d45;
+  --acc:#00d4aa;--acc2:#0099ff;--txt:#e2e8f0;--mut:#64748b;
+  --exp:#ef4444;--dun:#f97316;--dnx:#eab308;--val:#22c55e;--non:#8b5cf6;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--txt);font-family:'Inter',system-ui,sans-serif;font-size:13px;min-height:100vh;overflow-x:hidden;}
+.hdr{background:linear-gradient(135deg,#0a1628,#0d1f3c,#091525);border-bottom:1px solid var(--bdr);padding:16px 20px 12px;position:sticky;top:0;z-index:100;}
+.hdr-top{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
+.logo{width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#000;flex-shrink:0;}
+.hdr-title h1{font-weight:800;font-size:16px;color:var(--txt);}
+.hdr-title p{color:var(--mut);font-size:10px;margin-top:1px;font-family:monospace;}
+.hdr-right{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap;}
+.date-badge{background:var(--sur2);border:1px solid var(--bdr);border-radius:6px;padding:4px 10px;font-family:monospace;font-size:10px;color:var(--acc);}
+.btn{border-radius:8px;padding:7px 13px;font-size:11px;font-weight:600;cursor:pointer;border:none;transition:all .2s;font-family:inherit;}
+.btn-green{background:#14532d;border:1px solid #22c55e55;color:#22c55e;}
+.btn-green:hover{background:#166534;}
+.btn-blue{background:#1e3a5f;border:1px solid #3b82f655;color:#60a5fa;}
+.btn-blue:hover{background:#1e3a8a;}
+/* Summary cards */
+.sum-bar{display:flex;gap:8px;flex-wrap:wrap;}
+.scard{flex:1;min-width:80px;background:var(--sur2);border:1px solid var(--bdr);border-radius:8px;padding:6px 10px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;}
+.scard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.scard.ca::before{background:linear-gradient(90deg,var(--acc),var(--acc2));}
+.scard.ce::before{background:var(--exp);}
+.scard.cd::before{background:var(--dun);}
+.scard.cn::before{background:var(--dnx);}
+.scard.cv::before{background:var(--val);}
+.scard.ct::before{background:var(--non);}
+.scard:hover,.scard.active{border-color:var(--acc);background:#0d2235;}
+.snum{font-weight:800;font-size:18px;line-height:1;}
+.scard.ca .snum{color:var(--acc);}
+.scard.ce .snum{color:var(--exp);}
+.scard.cd .snum{color:var(--dun);}
+.scard.cn .snum{color:var(--dnx);}
+.scard.cv .snum{color:var(--val);}
+.scard.ct .snum{color:var(--non);}
+.slbl{font-size:9px;color:var(--mut);margin-top:2px;text-transform:uppercase;letter-spacing:.5px;}
+/* Alert */
+.alert{margin:8px 20px 0;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:8px;font-size:12px;}
+.alert strong{color:var(--exp);}
+/* Training tabs */
+.tabs{padding:10px 20px 0;background:var(--sur);border-bottom:1px solid var(--bdr);display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.tab{padding:7px 14px;border-radius:8px 8px 0 0;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--bdr);border-bottom:none;background:var(--sur2);color:var(--mut);transition:all .2s;margin-bottom:-1px;}
+.tab.active{color:var(--txt);background:var(--sur);}
+.tab.ta.active{color:var(--acc);}
+.tab.t1.active{color:var(--acc);border-color:#00d4aa55;background:rgba(0,212,170,.08);}
+.tab.t2.active{color:var(--acc2);border-color:#0099ff55;background:rgba(0,153,255,.08);}
+.tab.t3.active{color:var(--val);border-color:#22c55e55;background:rgba(34,197,94,.08);}
+.tab.t4.active{color:#c084fc;border-color:#c084fc55;background:rgba(192,132,252,.08);}
+.tab.t5.active{color:var(--dun);border-color:#f9731655;background:rgba(249,115,22,.08);}
+/* Controls */
+.ctrl{padding:8px 20px;background:var(--sur);border-bottom:1px solid var(--bdr);display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.srch{flex:1;min-width:160px;background:var(--sur2);border:1px solid var(--bdr);border-radius:8px;padding:6px 10px;color:var(--txt);font-size:12px;outline:none;}
+.srch:focus{border-color:var(--acc);}
+.srch::placeholder{color:var(--mut);}
+select{background:var(--sur2);border:1px solid var(--bdr);border-radius:8px;padding:6px 26px 6px 10px;color:var(--txt);font-size:11px;outline:none;cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;}
+select:focus{border-color:var(--acc);}
+.brst{background:var(--sur2);border:1px solid var(--bdr);border-radius:8px;padding:6px 10px;color:var(--mut);font-size:11px;cursor:pointer;transition:all .2s;}
+.brst:hover{border-color:var(--exp);color:var(--exp);}
+.rcnt{font-family:monospace;font-size:10px;color:var(--mut);white-space:nowrap;}
+/* Table */
+.twrap{overflow-x:auto;padding:0 20px 20px;}
+table{width:100%;border-collapse:collapse;margin-top:8px;min-width:400px;}
+.thg{text-align:center;padding:4px 8px;font-size:9px;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--bdr);}
+.thg.g0{color:var(--mut);background:var(--sur);}
+.thg.g1{color:var(--acc);background:rgba(0,212,170,.07);}
+.thg.g2{color:var(--acc2);background:rgba(0,153,255,.07);}
+.thg.g3{color:#22c55e;background:rgba(34,197,94,.07);}
+.thg.g4{color:#c084fc;background:rgba(192,132,252,.07);}
+.thg.g5{color:var(--dun);background:rgba(249,115,22,.07);}
+thead th{background:var(--sur);border-bottom:1px solid var(--bdr);padding:7px 8px;text-align:left;font-family:monospace;font-size:9px;color:var(--mut);font-weight:500;text-transform:uppercase;letter-spacing:.6px;white-space:nowrap;cursor:pointer;user-select:none;}
+thead th:hover{color:var(--acc);}
+tbody tr{border-bottom:1px solid rgba(30,45,69,.4);transition:background .1s;}
+tbody tr:hover{background:rgba(0,212,170,.03);}
+td{padding:7px 8px;vertical-align:middle;}
+.tno{font-family:monospace;font-size:10px;color:var(--mut);width:30px;}
+.tname{font-weight:600;font-size:12px;min-width:140px;}
+.twtp{font-size:11px;color:var(--mut);min-width:110px;}
+.tdes{font-size:10px;color:#4a5f7a;max-width:140px;}
+.tcat{font-family:monospace;font-size:8px;background:var(--sur2);border:1px solid var(--bdr);border-radius:4px;padding:1px 5px;color:var(--mut);}
+.tcert{font-family:monospace;font-size:10px;color:var(--mut);text-align:center;}
+.texp{font-family:monospace;font-size:10px;text-align:center;font-weight:600;}
+.badge{display:inline-block;border-radius:4px;padding:2px 5px;font-family:monospace;font-size:8px;font-weight:500;text-transform:uppercase;white-space:nowrap;text-align:center;min-width:70px;}
+.be{background:rgba(239,68,68,.15);color:var(--exp);border:1px solid rgba(239,68,68,.3);}
+.bd{background:rgba(249,115,22,.15);color:var(--dun);border:1px solid rgba(249,115,22,.3);}
+.bn{background:rgba(234,179,8,.15);color:var(--dnx);border:1px solid rgba(234,179,8,.3);}
+.bv{background:rgba(34,197,94,.12);color:var(--val);border:1px solid rgba(34,197,94,.25);}
+.bt{background:rgba(139,92,246,.15);color:var(--non);border:1px solid rgba(139,92,246,.3);}
+.bo{background:rgba(249,115,22,.12);color:var(--dun);border:1px solid rgba(249,115,22,.25);font-size:9px;margin:1px;display:inline-block;border-radius:4px;padding:2px 6px;}
+.empty{text-align:center;padding:40px;color:var(--mut);}
+/* Modals */
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:center;justify-content:center;}
+.ov.show{display:flex;}
+.modal{background:var(--sur);border:1px solid var(--bdr);border-radius:14px;padding:24px;max-width:500px;width:94%;position:relative;max-height:92vh;overflow-y:auto;}
+.modal h2{font-weight:800;font-size:17px;margin-bottom:4px;}
+.msub{color:var(--mut);font-size:11px;margin-bottom:16px;line-height:1.5;}
+.mclose{position:absolute;top:12px;right:12px;background:none;border:none;color:var(--mut);font-size:20px;cursor:pointer;line-height:1;}
+.mclose:hover{color:var(--txt);}
+/* Export options */
+.eopts{display:flex;flex-direction:column;gap:8px;}
+.eopt{background:var(--sur2);border:1px solid var(--bdr);border-radius:10px;padding:12px 14px;cursor:pointer;transition:all .2s;text-align:left;width:100%;}
+.eopt:hover{transform:translateY(-1px);}
+.eopt.g:hover{border-color:#22c55e;background:rgba(34,197,94,.06);}
+.eopt.o:hover{border-color:#f97316;background:rgba(249,115,22,.06);}
+.eopt.b:hover{border-color:#3b82f6;background:rgba(59,130,246,.06);}
+.eopt.p:hover{border-color:#8b5cf6;background:rgba(139,92,246,.06);}
+.eopt-t{font-weight:600;font-size:12px;margin-bottom:2px;}
+.eopt-s{font-size:10px;color:var(--mut);}
+.fwin{background:rgba(234,179,8,.08);border:1px solid rgba(234,179,8,.2);border-radius:6px;padding:8px 12px;margin-bottom:14px;font-size:11px;color:#eab308;}
+/* Add form */
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
+.fgrid.f1{grid-template-columns:1fr;}
+.fld label{display:block;font-size:10px;color:var(--mut);margin-bottom:4px;font-weight:500;text-transform:uppercase;letter-spacing:.4px;}
+.fld input,.fld select,.fld textarea{width:100%;background:var(--sur2);border:1px solid var(--bdr);border-radius:8px;padding:8px 10px;color:var(--txt);font-size:12px;outline:none;font-family:inherit;}
+.fld input:focus,.fld textarea:focus{border-color:var(--acc);}
+.fld select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px;}
+.fact{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;}
+.bpri{background:var(--acc);color:#000;border:none;border-radius:8px;padding:9px 18px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;}
+.bpri:hover{background:#00b894;}
+.bcan{background:var(--sur2);border:1px solid var(--bdr);border-radius:8px;padding:9px 14px;color:var(--mut);font-size:12px;cursor:pointer;}
+.bcan:hover{border-color:var(--exp);color:var(--exp);}
+.succ{background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);border-radius:8px;padding:10px 14px;color:var(--val);font-size:12px;margin-bottom:12px;display:none;}
+.foot{text-align:center;padding:12px;font-family:monospace;font-size:9px;color:var(--mut);border-top:1px solid var(--bdr);}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-top">
+    <div class="logo">JW</div>
+    <div class="hdr-title">
+      <h1>JWSB Safety Training Renewal Tracker</h1>
+      <p>Jetama Water Sdn. Bhd. &nbsp;|&nbsp; SHE Division &nbsp;|&nbsp; Status auto-calculated from today</p>
+    </div>
+    <div class="hdr-right">
+      <div class="date-badge" id="dateBadge">--</div>
+      <button class="btn btn-blue" id="btnAdd">&#43; Add Training</button>
+      <button class="btn btn-green" id="btnExp">&#128202; Export</button>
+    </div>
+  </div>
+  <div class="sum-bar">
+    <div class="scard ca active" id="sc-all"><div class="snum" id="n-all">0</div><div class="slbl">Total Staff</div></div>
+    <div class="scard ce" id="sc-exp"><div class="snum" id="n-exp">0</div><div class="slbl">Expired</div></div>
+    <div class="scard cd" id="sc-dun"><div class="snum" id="n-dun">0</div><div class="slbl">Due This Year</div></div>
+    <div class="scard cn" id="sc-dnx"><div class="snum" id="n-dnx">0</div><div class="slbl">Due Next Year</div></div>
+    <div class="scard cv" id="sc-val"><div class="snum" id="n-val">0</div><div class="slbl">Valid</div></div>
+    <div class="scard ct" id="sc-non"><div class="snum" id="n-non">0</div><div class="slbl">Not Trained</div></div>
+  </div>
+</div>
+
+<div id="alertBox" class="alert" style="display:none">
+  <span>&#9888;&#65039;</span>
+  <div><strong id="alertN">0</strong> staff have EXPIRED or DUE THIS YEAR certifications requiring immediate action.</div>
+</div>
+
+<div class="tabs" id="tabBar">
+  <span style="font-size:10px;color:var(--mut);font-weight:600;margin-right:4px;">SHOW:</span>
+  <button class="tab ta active" id="tab-all">All Training</button>
+  <button class="tab t1" id="tab-aesp">AESP / AGT</button>
+  <button class="tab t2" id="tab-fa">First Aid &amp; CPR</button>
+  <button class="tab t3" id="tab-chem">Safe Chemical</button>
+  <button class="tab t4" id="tab-hear">Hearing Conservation</button>
+  <button class="tab t5" id="tab-other">Other Training</button>
+</div>
+
+<div class="ctrl">
+  <input class="srch" id="srch" type="text" placeholder="Search name, WTP, designation...">
+  <select id="fWTP">
+    <option value="">All WTPs</option>
+    <option>Head Office</option><option>Moyog WTP</option><option>Kasigui WTP</option>
+    <option>Papar WTP</option><option>Telibong WTP</option><option>Telibong 2 WTP</option>
+    <option>Tamparuli &amp; Tuaran WTP</option><option>KKIP Warehouse</option>
+  </select>
+  <select id="fStat">
+    <option value="">All Status</option>
+    <option>EXPIRED</option><option>DUE THIS YEAR</option>
+    <option>DUE NEXT YEAR</option><option>VALID</option><option>NOT TRAINED</option>
+  </select>
+  <button class="brst" id="btnRst">&#10005; Reset</button>
+  <div class="rcnt" id="rcnt">-- staff</div>
+</div>
+
+<div class="twrap">
+  <table><thead id="thead"></thead><tbody id="tbody"></tbody></table>
+  <div class="empty" id="emptyMsg" style="display:none">
+    <div style="font-size:28px;margin-bottom:8px">&#128269;</div>
+    <p>No staff match your filters.</p>
+  </div>
+</div>
+
+<div class="foot">
+  JWSB SHE Division &nbsp;|&nbsp; AESP: 3yr (DOSH ICOP 2010) &nbsp;&middot;&nbsp;
+  First Aid: 3yr (OSHA 1994) &nbsp;&middot;&nbsp; Chemical: 2yr (USECHH 2000) &nbsp;&middot;&nbsp;
+  Hearing: 1yr (Noise Reg 2019) &nbsp;|&nbsp; <span id="footDate">--</span>
+</div>
+
+<!-- Export Modal -->
+<div class="ov" id="expOv">
+  <div class="modal">
+    <button class="mclose" id="expClose">&#10005;</button>
+    <h2>&#128202; Export Report</h2>
+    <p class="msub">All reports generated as Excel (.xlsx) from today's live data.</p>
+    <div class="fwin">&#128197; 6-month window: <strong id="fWin">--</strong></div>
+    <div class="eopts">
+      <button class="eopt g" id="e1"><div class="eopt-t">&#9989; Full Training Status Report</div><div class="eopt-s">All staff &middot; All training types &middot; Summary sheet</div></button>
+      <button class="eopt o" id="e2"><div class="eopt-t">&#9888;&#65039; Critical Action List</div><div class="eopt-s">Expired &amp; Due This Year only &middot; Sorted by urgency</div></button>
+      <button class="eopt b" id="e3"><div class="eopt-t">&#128197; 6-Month Renewal Forecast</div><div class="eopt-s">Due in next 6 months &middot; Budget planning</div></button>
+      <button class="eopt p" id="e4"><div class="eopt-t">&#127981; Report by WTP</div><div class="eopt-s">One sheet per WTP &middot; For WTP managers</div></button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Training Modal -->
+<div class="ov" id="addOv">
+  <div class="modal" style="max-width:520px">
+    <button class="mclose" id="addClose">&#10005;</button>
+    <h2>&#43; Add Training Record</h2>
+    <p class="msub">Add a custom training or record training not in the standard list.</p>
+    <div class="succ" id="succMsg">&#10003; Training record saved successfully.</div>
+    <div class="fgrid">
+      <div class="fld">
+        <label>Staff Name *</label>
+        <input type="text" id="aName" placeholder="Full name" list="nameList">
+        <datalist id="nameList"></datalist>
+      </div>
+      <div class="fld">
+        <label>WTP / Location *</label>
+        <select id="aWTP">
+          <option value="">Select WTP</option>
+          <option>Head Office</option><option>Moyog WTP</option><option>Kasigui WTP</option>
+          <option>Papar WTP</option><option>Telibong WTP</option><option>Telibong 2 WTP</option>
+          <option>Tamparuli &amp; Tuaran WTP</option><option>KKIP Warehouse</option>
+        </select>
+      </div>
+      <div class="fld">
+        <label>Training Type *</label>
+        <select id="aType">
+          <option value="">Select type</option>
+          <option value="aesp">AESP / AGT (Confined Space)</option>
+          <option value="fa">First Aid &amp; CPR</option>
+          <option value="chem">Safe Chemical Handling</option>
+          <option value="hear">Hearing Conservation</option>
+          <option value="other">Other (specify below)</option>
+        </select>
+      </div>
+      <div class="fld" id="customDiv" style="display:none">
+        <label>Specify Training Name *</label>
+        <input type="text" id="aCustom" placeholder="e.g. Fire Fighting, WAH, HIRARC">
+      </div>
+      <div class="fld">
+        <label>Cert / Training Date *</label>
+        <input type="date" id="aCert">
+      </div>
+      <div class="fld">
+        <label>Expiry Date (if applicable)</label>
+        <input type="date" id="aExpiry">
+      </div>
+      <div class="fld">
+        <label>Memo / Reference</label>
+        <input type="text" id="aMemo" placeholder="e.g. MEMO 109/25">
+      </div>
+      <div class="fld">
+        <label>Validity (years)</label>
+        <input type="number" id="aValidity" placeholder="e.g. 3" min="0" max="10">
+      </div>
+    </div>
+    <div class="fgrid f1">
+      <div class="fld">
+        <label>Remarks</label>
+        <textarea id="aRemarks" rows="2" placeholder="Any additional notes..."></textarea>
+      </div>
+    </div>
+    <div class="fact">
+      <button class="bcan" id="addCancel">Cancel</button>
+      <button class="bpri" id="addSave">&#10003; Save Record</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var RAW = [{"name": "Alvin Adrian Petrus Jinuik", "wtp": "Head Office", "desig": "Administration Executive", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "2024", "chem_cert": "", "hear_cert": ""}, {"name": "Ferdinand Kigis @ Jemmey", "wtp": "Head Office", "desig": "Assistant General Manager - Safety, Health & Environment", "cat": "Top Management", "aesp_cert": "2022", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Abner Bin Ayadun", "wtp": "Moyog WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2023", "hear_cert": ""}, {"name": "Alloerand Abel Otteran", "wtp": "Moyog WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "2026-05-15", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Brandon Clifford", "wtp": "Moyog WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "2026-05-15", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Jay Joel P S Mojiniu", "wtp": "Moyog WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2024", "hear_cert": ""}, {"name": "Jesper William Puduk", "wtp": "Moyog WTP", "desig": "Senior Plant Engineer", "cat": "EXECUTIVE", "aesp_cert": "2025", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Rayner Yasin", "wtp": "Moyog WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-06", "chem_cert": "2024", "hear_cert": ""}, {"name": "Weddy Jipanis", "wtp": "Moyog WTP", "desig": "Senior Operator", "cat": "NENU", "aesp_cert": "2025-05-16", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Anest Lampongon", "wtp": "Moyog WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "2026-05-15", "fa_cert": "2026-05-06", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Christ Nesterson Robert", "wtp": "Moyog WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "2026-05-15", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Hildey Sungki", "wtp": "Moyog WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "2025-05-16", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Jefarison Magiling", "wtp": "Moyog WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "2026-05-15", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Julini Gudang @ Elsie Julini Lohiji", "wtp": "Moyog WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2023", "hear_cert": ""}, {"name": "Sevastianus Kimtuan", "wtp": "Moyog WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "2025-05-16", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Stanley Vincent", "wtp": "Moyog WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "2025-05-23", "fa_cert": "2026-05-06", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Almanzo Vinson Monuil", "wtp": "Moyog WTP", "desig": "Laboratory Assistant", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Dunstan Peter", "wtp": "Moyog WTP", "desig": "Laboratory Assistant", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Jacky Nobby John", "wtp": "Moyog WTP", "desig": "Laboratory Assistant", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Mackley George", "wtp": "Moyog WTP", "desig": "Laboratory Analyst cum Microbiologist", "cat": "Jr. Executive", "aesp_cert": "", "fa_cert": "2024", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Micheal Richie Mosuyun", "wtp": "Moyog WTP", "desig": "Laboratory Assistant", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Mohd Azuan Bin Azis", "wtp": "Moyog WTP", "desig": "Laboratory Assistant", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Jerrynus John Mulin", "wtp": "Moyog WTP", "desig": "Senior Technician - Mechanical", "cat": "NENU", "aesp_cert": "2025-05-16", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Melson Augustine", "wtp": "Moyog WTP", "desig": "Mechanical Assistant Technician", "cat": "UNION", "aesp_cert": "", "fa_cert": "2024", "chem_cert": "", "hear_cert": ""}, {"name": "Adreanus Justin", "wtp": "Moyog WTP", "desig": "Electrical Technician GII", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Fazlie Bin Hayani", "wtp": "Moyog WTP", "desig": "Electrical Technician GII", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Frederick Jinih", "wtp": "Moyog WTP", "desig": "Senior Technician - Electrical", "cat": "NENU", "aesp_cert": "", "fa_cert": "2024", "chem_cert": "", "hear_cert": ""}, {"name": "Roger Oswald Nasiun", "wtp": "Moyog WTP", "desig": "Electrical Technician GII", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Charell Maxcario Salim", "wtp": "Moyog WTP", "desig": "Instrumentation Technician GII", "cat": "UNION", "aesp_cert": "", "fa_cert": "2022", "chem_cert": "", "hear_cert": ""}, {"name": "Steve Gerry Ukil", "wtp": "Moyog WTP", "desig": "Instrumentation Assistant Technician", "cat": "UNION", "aesp_cert": "2026-04-08", "fa_cert": "2024", "chem_cert": "", "hear_cert": ""}, {"name": "Roland Riset", "wtp": "Moyog WTP", "desig": "Safety & Health Coordinator", "cat": "Jr. Executive", "aesp_cert": "2025-12-18", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Markely Maris", "wtp": "Moyog WTP", "desig": "Storekeeper", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2023", "hear_cert": ""}, {"name": "Danesius Kam", "wtp": "Kasigui WTP", "desig": "Operator", "cat": "NENU", "aesp_cert": "", "fa_cert": "2024", "chem_cert": "", "hear_cert": ""}, {"name": "Dempster Patrus", "wtp": "Kasigui WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "2022", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Jeremyer Flavian Saimon", "wtp": "Kasigui WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "2026-05-15", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Nellbon Del Jaidin", "wtp": "Kasigui WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Sharizan Satim Kumbar", "wtp": "Kasigui WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "2026-05-15", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Ivo Jerophy Victor", "wtp": "Kasigui WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "2025-05-23", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Lasius Sabatin", "wtp": "Kasigui WTP", "desig": "General worker", "cat": "UNION", "aesp_cert": "2025-05-23", "fa_cert": "", "chem_cert": "2024", "hear_cert": ""}, {"name": "Hilary Doline", "wtp": "Kasigui WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "2025-05-16", "fa_cert": "2026-05-06", "chem_cert": "2024", "hear_cert": ""}, {"name": "Joshua John", "wtp": "Kasigui WTP", "desig": "General Worker cum Excavator Operator", "cat": "UNION", "aesp_cert": "2026-05-15", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Dean Hillary Philiphus Ukim", "wtp": "Kasigui WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "2026-05-15", "fa_cert": "", "chem_cert": "2023", "hear_cert": ""}, {"name": "Dohny @ John Bin David", "wtp": "Kasigui WTP", "desig": "Plant Executive", "cat": "Jr. Executive", "aesp_cert": "2025-05-23", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Dexter Bryner Boid", "wtp": "Kasigui WTP", "desig": "Laboratory Technician", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Elfie Bin Mohd Sahril", "wtp": "Kasigui WTP", "desig": "Technical Engineer", "cat": "EXECUTIVE", "aesp_cert": "2022", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Azleo Adam", "wtp": "Kasigui WTP", "desig": "Network Maintenance Assistant cum Excavator Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Izwan Haeruddin", "wtp": "Kasigui WTP", "desig": "Network Maintenance Assistant", "cat": "UNION", "aesp_cert": "2025-05-23", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Leonell Leonard Lawrence", "wtp": "Kasigui WTP", "desig": "Network Maintenance Assistant", "cat": "UNION", "aesp_cert": "2025-05-23", "fa_cert": "2024", "chem_cert": "", "hear_cert": ""}, {"name": "Mohd Hazarul Yazif Bin July", "wtp": "Kasigui WTP", "desig": "Network Maintenance Assistant", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Peter Damian James", "wtp": "Kasigui WTP", "desig": "Pipeline Chief", "cat": "Jr. Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "2023", "hear_cert": ""}, {"name": "Azri Sahipin", "wtp": "Kasigui WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Junior Deciderius", "wtp": "Kasigui WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "2023", "hear_cert": ""}, {"name": "Mendrey Mudi", "wtp": "Kasigui WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2023", "hear_cert": ""}, {"name": "Mike John Takong", "wtp": "Kasigui WTP", "desig": "Reservoir Chief", "cat": "Jr. Executive", "aesp_cert": "2025-05-23", "fa_cert": "2022", "chem_cert": "", "hear_cert": ""}, {"name": "Christianus Christophor Giwod", "wtp": "Kasigui WTP", "desig": "Network Maintenance Assistant", "cat": "UNION", "aesp_cert": "", "fa_cert": "2022", "chem_cert": "", "hear_cert": ""}, {"name": "Dominik Salvester", "wtp": "Kasigui WTP", "desig": "Building & Ground Chief", "cat": "UNION", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Kevin Peter Yee", "wtp": "Kasigui WTP", "desig": "Network Maintenance Assistant", "cat": "UNION", "aesp_cert": "2026-04-08", "fa_cert": "2026-05-13", "chem_cert": "2023", "hear_cert": ""}, {"name": "Mohd Syafiq Bin Yusup", "wtp": "Kasigui WTP", "desig": "Network Maintenance Assistant", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2023", "hear_cert": ""}, {"name": "Melvin Val Madin", "wtp": "Papar WTP", "desig": "Plant Executive", "cat": "Executive", "aesp_cert": "2025-05-16", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Cyril Bin Jaimol", "wtp": "Papar WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Daryl Whelan Catherinus", "wtp": "Papar WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "2026-05-15", "fa_cert": "2026-05-13", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Izaac Bin Stephen", "wtp": "Papar WTP", "desig": "Operator", "cat": "", "aesp_cert": "2026-05-15", "fa_cert": "2022", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Jonathan Bin Rayner @ Albert", "wtp": "Papar WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Mohd Syazwi Bin Husin", "wtp": "Papar WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "2026-05-15", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Zulfadli Bin Abd Majit", "wtp": "Papar WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "2025-05-16", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Adrian Corgedo @ Clement", "wtp": "Telibong WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Bellbrian Baki", "wtp": "Telibong WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Chrisely Juni", "wtp": "Telibong WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "2022", "chem_cert": "", "hear_cert": ""}, {"name": "Farley Doitey Aloysius", "wtp": "Telibong WTP", "desig": "Plant Engineer", "cat": "Jr. Executive", "aesp_cert": "2025-12-18", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Girol Bin Rubin", "wtp": "Telibong WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "2025-05-23", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Hishammuddin Bin Husin", "wtp": "Telibong WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Datu Mohd Azizy Dzulfikar Dtu Raslin", "wtp": "Telibong WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "2025-05-23", "fa_cert": "2026-05-13", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Esther Binti Justin Soikin", "wtp": "Telibong WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "2025-05-23", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Mohd Syarhan Bin Madran", "wtp": "Telibong WTP", "desig": "General Worker cum Excavator Operator", "cat": "UNION", "aesp_cert": "2025-05-23", "fa_cert": "2022", "chem_cert": "", "hear_cert": ""}, {"name": "Raimon Linjun", "wtp": "Telibong WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "2025-05-23", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Rushty Kok", "wtp": "Telibong WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "2025-05-16", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Mohd Rizan Bin Jimmy", "wtp": "Telibong WTP", "desig": "Security Guard", "cat": "NENU", "aesp_cert": "", "fa_cert": "2022", "chem_cert": "", "hear_cert": ""}, {"name": "Mohd Safwan Bin Ramlan", "wtp": "Telibong WTP", "desig": "Security Guard", "cat": "NENU", "aesp_cert": "", "fa_cert": "2022", "chem_cert": "", "hear_cert": ""}, {"name": "Edmund Vencislaus", "wtp": "Telibong WTP", "desig": "Mechanical Technician GII", "cat": "UNION", "aesp_cert": "2026-04-08", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Fredoline K. Lontrus", "wtp": "Telibong WTP", "desig": "Senior Technician - Mechanical", "cat": "NENU", "aesp_cert": "2025-05-16", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Hilary Atong", "wtp": "Telibong WTP", "desig": "Mechanical Technician GII", "cat": "UNION", "aesp_cert": "2025-05-16", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Bradley Kating @ Peter", "wtp": "Telibong WTP", "desig": "Senior Technician - Electrical", "cat": "NENU", "aesp_cert": "", "fa_cert": "2022", "chem_cert": "", "hear_cert": ""}, {"name": "Azrin Bin Jamahat", "wtp": "Telibong WTP", "desig": "Electrical Technician GII", "cat": "UNION", "aesp_cert": "2026-04-08", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Gaius Joachim Joseph", "wtp": "Telibong 2 WTP", "desig": "Acting Senior Operator", "cat": "UNION", "aesp_cert": "2025-05-23", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Ardean Join", "wtp": "Telibong 2 WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Harvey McDarryl Bin Binsin", "wtp": "Telibong 2 WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Richie Deshen", "wtp": "Telibong 2 WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Shabadrulizam Bin Sahdih", "wtp": "Telibong 2 WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Mohammad Taufiq Bin Abdullah", "wtp": "Telibong 2 WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Severinus Bin James", "wtp": "Telibong WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "2025-05-16", "fa_cert": "", "chem_cert": "2025", "hear_cert": ""}, {"name": "Tyrence Jaflis", "wtp": "Tamparuli & Tuaran WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "2025-05-23", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Kenneth Dee Saibin", "wtp": "Tamparuli & Tuaran WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "2025-05-16", "fa_cert": "2022", "chem_cert": "", "hear_cert": ""}, {"name": "Filqa Shamirza Bin Madsni", "wtp": "Tamparuli & Tuaran WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "2025-05-16", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Mechellincoln Saimon", "wtp": "Tamparuli & Tuaran WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "2026-04-08", "fa_cert": "2022", "chem_cert": "", "hear_cert": ""}, {"name": "Mohammad Nurirham Zikry Bin Jamil", "wtp": "Tamparuli & Tuaran WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "2022", "chem_cert": "", "hear_cert": ""}, {"name": "Warner Hill Wileh", "wtp": "Tamparuli & Tuaran WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "2025-05-16", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Fandie Bin Untung", "wtp": "Tamparuli & Tuaran WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "2025-05-16", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Anthonio P J Mathew Gilong", "wtp": "Head Office", "desig": "Office Assistant", "cat": "NENU", "aesp_cert": "", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Elearich Beardsley Elbin", "wtp": "Tamparuli & Tuaran WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Jeevin Ladioi", "wtp": "Telibong WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Jivanis Bin Doon", "wtp": "Telibong WTP", "desig": "Security Guard", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Paddelinoh Bin Paliwong", "wtp": "Telibong WTP", "desig": "Security Guard", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Abnar Gundo Kissol", "wtp": "Telibong WTP", "desig": "Electrical Technician GII", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Gayleslan Lacius", "wtp": "Moyog WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "2026-05-15", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Kenneth Fedilis Lojingki", "wtp": "Moyog WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-06", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Ben Donius Lingkuman", "wtp": "Moyog WTP", "desig": "Security Guard", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Doren Boritus", "wtp": "Moyog WTP", "desig": "Security Guard", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Lister Petrus Edwin Edin", "wtp": "Moyog WTP", "desig": "Security Guard", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Sylvester Junior Mojuti", "wtp": "Moyog WTP", "desig": "Security Guard", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Hellena Lina Anak Lenggeng", "wtp": "Moyog WTP", "desig": "Safety & Health Officer", "cat": "Jr. Executive", "aesp_cert": "2026-04-08", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Ovieonna Cyril Julin", "wtp": "Moyog WTP", "desig": "Environmental Coordinator", "cat": "Jr. Executive", "aesp_cert": "", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Eleanor Christabel Binti Richard", "wtp": "Moyog WTP", "desig": "Laboratory Assistant", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Ezy Binti Marangkil", "wtp": "Moyog WTP", "desig": "Chemist", "cat": "Jr. Executive", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Othniel Wong Chengyi", "wtp": "Moyog WTP", "desig": "Mechanical Engineer", "cat": "EXECUTIVE", "aesp_cert": "2026-04-08", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Asybel Bin Lanjuna", "wtp": "Moyog WTP", "desig": "Instrumentation Technician GII", "cat": "UNION", "aesp_cert": "2026-04-08", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Adrian Gregory A. Sham", "wtp": "Papar WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "2026-05-15", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Maximus Noel Duanis", "wtp": "KKIP Warehouse", "desig": "General Worker", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Joeffry Bin Hillod", "wtp": "KKIP Warehouse", "desig": "Network Maintenance Assistant", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Calvin Suman Yasambun", "wtp": "KKIP Warehouse", "desig": "Plant Administration Executive", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Joshrin Jino Allion", "wtp": "KKIP Warehouse", "desig": "QA/QC Executive cum OSH Coordinator", "cat": "Jr. Executive", "aesp_cert": "", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Erdy Meivin Maratin", "wtp": "KKIP Warehouse", "desig": "Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Shahrul Nizam bin Ibrahim", "wtp": "KKIP Warehouse", "desig": "Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "2026-05-13", "chem_cert": "", "hear_cert": ""}, {"name": "Nur Badariah Binti Sofian", "wtp": "Laboratory", "desig": "Laboratory Clerk", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Meryl Charissa Sigah", "wtp": "Laboratory", "desig": "Senior Chemist", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "2025-05-08", "hear_cert": ""}, {"name": "Adrian Roy Siponong", "wtp": "Head Office", "desig": "Senior Administration Manager", "cat": "Top Management", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Adrian Sitimin", "wtp": "Kasigui WTP", "desig": "Security Guard", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Afenday Bin Ag Damit", "wtp": "Head Office", "desig": "Office Assistant cum Driver", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Ahzlista Bin Akian", "wtp": "KKIP Warehouse", "desig": "Operations Executive", "cat": "Jr. Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Alex Wilfred", "wtp": "KKIP Warehouse", "desig": "Operator", "cat": "", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Anatasha Dina Yahia", "wtp": "Head Office", "desig": "Executive Operations Secretary", "cat": "Jr.Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Angeline Jikiwin", "wtp": "Kasigui WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Ariffin Bin Napih", "wtp": "Moyog WTP", "desig": "CMMS Supervisor", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Baxter Joseph", "wtp": "Moyog WTP", "desig": "Security Guard", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Bede Marius", "wtp": "Kasigui WTP", "desig": "Network Maintenance Assistant", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Beverly John", "wtp": "Head Office", "desig": "Standard Compliance Executive", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Brian Jordan Wilfred", "wtp": "Head Office", "desig": "Technical Engineer", "cat": "Jr.Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Brisco Soojin", "wtp": "Moyog WTP", "desig": "Security Guard", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Calvin Liew Khai Vun", "wtp": "Moyog WTP", "desig": "Technical Manager", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Carol Abbey Gail Grimaldi", "wtp": "Head Office", "desig": "Procurement Executive (Jr.)", "cat": "Jr.Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Carollee Dauni", "wtp": "KKIP Warehouse", "desig": "Operator", "cat": "", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Charlene Carfester J. Mokujin", "wtp": "Head Office", "desig": "Procurement Assistant", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Charles Bin Yayung", "wtp": "Kasigui WTP", "desig": "Senior Operator", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Christopher Lawrence", "wtp": "Kasigui WTP", "desig": "Senior Operator", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Chung Yie Cheng", "wtp": "Head Office", "desig": "Senior Finance Executive cum Cost Controller", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Dean Nelson Julius", "wtp": "Moyog WTP", "desig": "Mechanical Assistant Technician", "cat": "UNION", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Debbie Annabell Peter Bernard", "wtp": "Head Office", "desig": "Assistant General Manager - Operations", "cat": "Top Management", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Dg Badariah Binti Ag Ali", "wtp": "Kasigui WTP", "desig": "Building & Ground Engineer", "cat": "Jr. Executive", "aesp_cert": "2026-05-15", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Doddy Abin Kogin", "wtp": "Kasigui WTP", "desig": "Security Guard", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Edgar Peter Mansali", "wtp": "Telibong WTP", "desig": "CMMS Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Elizabeth Luan @ Mariana Alfred Luan", "wtp": "Head Office", "desig": "Finance Manager", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Ellysandra O'vya Etor", "wtp": "Head Office", "desig": "Receptionist", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Elvira Latius", "wtp": "Head Office", "desig": "Assistant Secretary", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Emmly Binti Sinti", "wtp": "Moyog WTP", "desig": "Plant Manager - South Region", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Evan Jusius Garik", "wtp": "Moyog WTP", "desig": "Technical Engineer", "cat": "Jr. Executive", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Fadzianah Binti Lisih", "wtp": "Head Office", "desig": "Finance Assistant", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Faeddy Raymey Placidus", "wtp": "Moyog WTP", "desig": "Electrical Assistant Technician", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Ferrer Ebert Fred", "wtp": "Telibong WTP", "desig": "Electrical Assistant Technician", "cat": "UNION", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Fidelis Bin Atou @ Fedilis Bin Atau", "wtp": "Moyog WTP", "desig": "Senior Operation Executive", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Florean Janalis", "wtp": "Head Office", "desig": "System Analyst", "cat": "Jr.Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Florence Jaini", "wtp": "Head Office", "desig": "Office Manager", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Gemrison Bin Doos", "wtp": "Telibong WTP", "desig": "Senior Operator", "cat": "NENU", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Gery Brandan Sipanis", "wtp": "Moyog WTP", "desig": "Laboratory Assistant", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Harry Bin Moinil", "wtp": "Kasigui WTP", "desig": "Security Guard", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Hazeze Bin Salim", "wtp": "KKIP Warehouse", "desig": "Operator", "cat": "", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Hendry Evebert Chee", "wtp": "KKIP Warehouse", "desig": "Warehouse Executive", "cat": "Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Henry Undui @ Henry Ondoi", "wtp": "Kasigui WTP", "desig": "Network Executive", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Herdy Pius", "wtp": "Telibong WTP", "desig": "Mechanical Assistant Technician", "cat": "UNION", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Ismail Bin Jamirun", "wtp": "Moyog WTP", "desig": "Security Guard", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Jausin Bin Aju", "wtp": "Telibong WTP", "desig": "Maintenance Executive - Electrical", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Jeaner Lyea Joachim", "wtp": "Moyog WTP", "desig": "Environmental Officer", "cat": "Jr. Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Jeffrin Bin Laising", "wtp": "Head Office", "desig": "Finance Executive", "cat": "Jr.Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Jikilim Bin Pilol", "wtp": "Moyog WTP", "desig": "Senior Operator", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Johenson Owen Julian", "wtp": "Moyog WTP", "desig": "Security Guard", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Johnes Sipui @ Rodger", "wtp": "Moyog WTP", "desig": "Mechanical Technician GI", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Jonis Bin Pemanul", "wtp": "Moyog WTP", "desig": "Senior Technician - Instrumentation", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Jonis Wong Yin Shung", "wtp": "Telibong WTP", "desig": "Senior Operator", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Joyce Kristy Primus", "wtp": "Head Office", "desig": "Senior Laboratory Manager", "cat": "Top Management", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Jude Abel Logijin", "wtp": "Head Office", "desig": "General Manager", "cat": "Top Management", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Julia Binti Nordin", "wtp": "Moyog WTP", "desig": "Draughtsperson", "cat": "UNION", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Keith Isaac Zepher Andrew", "wtp": "Moyog WTP", "desig": "Mechanical Technician GII", "cat": "UNION", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Kevin Anthony", "wtp": "Kasigui WTP", "desig": "Network Manager", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Khartini Binti Musbi", "wtp": "Head Office", "desig": "Senior Engineering Manager", "cat": "Top Management", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Laura Edorra", "wtp": "KKIP Warehouse", "desig": "Finance Executive", "cat": "Jr. Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Leona Juhin", "wtp": "Head Office", "desig": "Procurement Executive", "cat": "Jr.Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Liane Melve Grace Lias", "wtp": "Head Office", "desig": "Sales & Marketing Executive", "cat": "Jr.Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Lydia Liaw Fui Shiang", "wtp": "Head Office", "desig": "Assistant General Manager - Finance & Procurement", "cat": "Top Management", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Mc Auther Mosungkit", "wtp": "Telibong WTP", "desig": "Mechanical Assistant Technician", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Missiah Binti Dullariff", "wtp": "KKIP Warehouse", "desig": "Operator", "cat": "Contract", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Mohammad Farid Bin Noorzali", "wtp": "Telibong WTP", "desig": "Trainee Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Mohammad Saiffullah Bin Arbani", "wtp": "Head Office", "desig": "Office Assistant", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Mohd Azraai Bin Husin", "wtp": "Head Office", "desig": "Procurement Manager", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Mohd Haziq Na'im Bin Amin", "wtp": "Moyog WTP", "desig": "Automation & Technologies Engineer", "cat": "Jr. Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Mohd Razi Edui", "wtp": "Kasigui WTP", "desig": "Senior Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Mohd Syahiran Bin Abdul Halih", "wtp": "Kasigui WTP", "desig": "General Worker", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Muhammad Gadaffi Bin Abdul Murad", "wtp": "Head Office", "desig": "Technical Engineer", "cat": "Jr.Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Muhammad Shafiee bin Roslan", "wtp": "Moyog WTP", "desig": "Plant Engineer", "cat": "Jr. Executive", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Nathaneal Vincent", "wtp": "Moyog WTP", "desig": "Instrument Engineer", "cat": "Jr. Executive", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Niel Clintone Aris", "wtp": "Telibong WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Norardiana Binti Rabei", "wtp": "Telibong WTP", "desig": "Operations Clerk", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Noriah Binti Binih", "wtp": "KKIP Warehouse", "desig": "Operator", "cat": "", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Normand Firdaus Bin Ruzalie", "wtp": "Head Office", "desig": "Administration Executive", "cat": "Jr.Executive", "aesp_cert": "", "fa_cert": "2026", "chem_cert": "", "hear_cert": ""}, {"name": "Nur Farahin Binti Hajini", "wtp": "Moyog WTP", "desig": "Technical Engineer", "cat": "EXECUTIVE", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Nurmuzainah Binti Zain @ Mohd Zain", "wtp": "Moyog WTP", "desig": "Receptionist", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Olga Juli", "wtp": "Head Office", "desig": "Standard Compliance Officer", "cat": "Jr.Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Paige Naville Chong", "wtp": "Head Office", "desig": "Sales & Marketing Assistant", "cat": "Contract", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Palbot Bin Sungkit", "wtp": "Kasigui WTP", "desig": "Security Guard", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Paris Khan Francis", "wtp": "Tamparuli & Tuaran WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Petrhina Petrus", "wtp": "Head Office", "desig": "Admin Clerk", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Randy William", "wtp": "Papar WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Rayner Stephen Poyong", "wtp": "Head Office", "desig": "Admin Assistant", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Roechester Benedict", "wtp": "Moyog WTP", "desig": "Senior Operator", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Rosli Bin Borog", "wtp": "Telibong WTP", "desig": "Senior Operator", "cat": "NENU", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Roslie Gumin", "wtp": "Kasigui WTP", "desig": "Network Maintenance Assistant", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Rusinah binti Madianah", "wtp": "KKIP Warehouse", "desig": "Operator", "cat": "", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Samli Binti Binih", "wtp": "KKIP Warehouse", "desig": "Operator", "cat": "", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Syafiqa Putri Adlina Binti Harun", "wtp": "Head Office", "desig": "Integrity & Governance Officer", "cat": "Jr.Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Sylvester Bin Raymond @ Riat", "wtp": "Moyog WTP", "desig": "Senior Operator", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Sylvia Toboi Saginal", "wtp": "Moyog WTP", "desig": "Store Executive", "cat": "Jr. Executive", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Thien Sen Fong", "wtp": "Telibong WTP", "desig": "Plant Manager - North Region", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Trifena Jaidar", "wtp": "Head Office", "desig": "Assistant Secretary", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Vanial Vercel Nicholas", "wtp": "Moyog WTP", "desig": "Electrical Assistant Technician", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Velvet Valerian", "wtp": "Telibong WTP", "desig": "Plant Engineer", "cat": "EXECUTIVE", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Victor Abraham Lim Su Kang", "wtp": "Moyog WTP", "desig": "Maintenance Manager", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Viviannie Binti Juspomon", "wtp": "Head Office", "desig": "Secretary", "cat": "NENU", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Wayne Arthur John", "wtp": "Telibong WTP", "desig": "Electrical Assistant Technician", "cat": "UNION", "aesp_cert": "2026-04-08", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Wong Chai Thin", "wtp": "Head Office", "desig": "Payroll Executive", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Yahya Bin Ag. Damit", "wtp": "Papar WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Zeno Fidelis", "wtp": "Moyog WTP", "desig": "Operator", "cat": "UNION", "aesp_cert": "2026-05-15", "fa_cert": "", "chem_cert": "", "hear_cert": ""}, {"name": "Chrystal Gayle Mojinun", "wtp": "Head Office", "desig": "Human Resources Assistant", "cat": "EXECUTIVE", "aesp_cert": "", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}, {"name": "Mohamad Shafiee bin Mohamad Ghazali", "wtp": "Head Office", "desig": "Electrical Engineer", "cat": "Jr. Executive", "aesp_cert": "", "fa_cert": "2026-05-06", "chem_cert": "", "hear_cert": ""}];
+
+var TRN = [
+  {key:'aesp', cert:'aesp_cert', validity:3, label:'AESP / AGT',           tab:'aesp', gc:'g1'},
+  {key:'fa',   cert:'fa_cert',   validity:3, label:'First Aid & CPR',       tab:'fa',   gc:'g2'},
+  {key:'chem', cert:'chem_cert', validity:2, label:'Safe Chemical Handling', tab:'chem', gc:'g3'},
+  {key:'hear', cert:'hear_cert', validity:1, label:'Hearing Conservation',   tab:'hear', gc:'g4'}
+];
+
+var OTHER = [];
+var curTab = 'all';
+var skKey = '', skAsc = true, actStat = '';
+
+function computeStatus(cert, validity) {
+  if (!cert || cert === '') return 'NOT TRAINED';
+  var s = String(cert).trim();
+  var today = new Date(); today.setHours(0,0,0,0);
+  var exp;
+  try {
+    if (s.length === 10 && s.charAt(4) === '-' && s.charAt(7) === '-') {
+      var p = s.split('-');
+      exp = new Date(parseInt(p[0]) + validity, parseInt(p[1]) - 1, parseInt(p[2]));
+    } else if (s.length === 4 && !isNaN(parseInt(s))) {
+      exp = new Date(parseInt(s) + validity, 0, 1);
+    } else {
+      return 'NOT TRAINED';
+    }
+    var diff = Math.floor((exp - today) / 86400000);
+    if (diff < 0)   return 'EXPIRED';
+    if (diff < 365) return 'DUE THIS YEAR';
+    if (diff < 730) return 'DUE NEXT YEAR';
+    return 'VALID';
+  } catch(e) { return 'NOT TRAINED'; }
+}
+
+function computeExpiry(cert, validity) {
+  if (!cert || cert === '') return '';
+  var s = String(cert).trim();
+  var M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  try {
+    if (s.length === 10 && s.charAt(4) === '-') {
+      var p = s.split('-');
+      var exp = new Date(parseInt(p[0]) + validity, parseInt(p[1]) - 1, parseInt(p[2]));
+      return String(exp.getDate()).padStart(2,'0') + ' ' + M[exp.getMonth()] + ' ' + exp.getFullYear();
+    }
+    if (s.length === 4 && !isNaN(parseInt(s))) return String(parseInt(s) + validity);
+    return '';
+  } catch(e) { return ''; }
+}
+
+function certDisp(cert) {
+  if (!cert || cert === '') return '';
+  var s = String(cert).trim();
+  var M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  if (s.length === 10 && s.charAt(4) === '-') {
+    var p = s.split('-');
+    try {
+      var d = new Date(parseInt(p[0]), parseInt(p[1]) - 1, parseInt(p[2]));
+      return String(d.getDate()).padStart(2,'0') + ' ' + M[d.getMonth()] + ' ' + d.getFullYear();
+    } catch(e) { return s; }
+  }
+  return s;
+}
+
+function expColor(stat) {
+  if (stat === 'EXPIRED')       return '#ef4444';
+  if (stat === 'DUE THIS YEAR') return '#f97316';
+  if (stat === 'DUE NEXT YEAR') return '#eab308';
+  if (stat === 'VALID')         return '#22c55e';
+  return '#4a5f7a';
+}
+
+function mkBadge(stat) {
+  var cls = {EXPIRED:'be','DUE THIS YEAR':'bd','DUE NEXT YEAR':'bn',VALID:'bv','NOT TRAINED':'bt'}[stat] || 'bt';
+  var lbl = {EXPIRED:'EXPIRED','DUE THIS YEAR':'DUE THIS YR','DUE NEXT YEAR':'DUE NEXT YR',VALID:'VALID','NOT TRAINED':'NOT TRAINED'}[stat] || stat;
+  return '<span class="badge ' + cls + '">' + lbl + '</span>';
+}
+
+function escH(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function prioColor(s) {
+  var sts = TRN.map(function(t) { return s[t.key + '_stat']; });
+  if (sts.indexOf('EXPIRED') >= 0)       return '#ef4444';
+  if (sts.indexOf('DUE THIS YEAR') >= 0) return '#f97316';
+  if (sts.indexOf('DUE NEXT YEAR') >= 0) return '#eab308';
+  if (sts.indexOf('NOT TRAINED') >= 0)   return '#8b5cf6';
+  return '#22c55e';
+}
+
+var DATA = RAW.map(function(s, i) {
+  var e = {name:s.name,wtp:s.wtp,desig:s.desig,cat:s.cat,idx:i+1,
+    aesp_cert:s.aesp_cert,fa_cert:s.fa_cert,chem_cert:s.chem_cert,hear_cert:s.hear_cert,other:[]};
+  TRN.forEach(function(t) {
+    e[t.key + '_stat'] = computeStatus(s[t.cert], t.validity);
+    e[t.key + '_exp']  = computeExpiry(s[t.cert], t.validity);
+    e[t.key + '_disp'] = certDisp(s[t.cert]);
+  });
+  return e;
+});
+
+function setTab(tab) {
+  curTab = tab;
+  document.querySelectorAll('.tab').forEach(function(b) { b.classList.remove('active'); });
+  var el = document.getElementById('tab-' + tab);
+  if (el) el.classList.add('active');
+  buildHeader();
+  applyFilters();
+}
+
+function buildHeader() {
+  var th = document.getElementById('thead');
+  var active = curTab === 'all' ? TRN :
+               curTab === 'other' ? [] :
+               TRN.filter(function(t) { return t.tab === curTab; });
+
+  var r1 = '<tr><th class="thg g0" colspan="5">STAFF INFORMATION</th>';
+  var r2 = '<tr><th>#</th><th>Name</th><th>WTP</th><th>Designation</th><th>Cat</th>';
+
+  active.forEach(function(t) {
+    r1 += '<th class="thg ' + t.gc + '" colspan="3">' + escH(t.label) + ' &middot; ' + t.validity + ' Yrs</th>';
+    r2 += '<th>Cert</th><th>Expiry</th><th>Status</th>';
+  });
+
+  if (curTab === 'other' || curTab === 'all') {
+    r1 += '<th class="thg g5">Other Training</th>';
+    r2 += '<th>Custom Records</th>';
+  }
+
+  th.innerHTML = r1 + '</tr>' + r2 + '</tr>';
+}
+
+function render(data) {
+  var tb = document.getElementById('tbody');
+  var em = document.getElementById('emptyMsg');
+  if (!data.length) {
+    tb.innerHTML = '';
+    em.style.display = 'block';
+    document.getElementById('rcnt').textContent = '0 staff';
+    return;
+  }
+  em.style.display = 'none';
+  document.getElementById('rcnt').textContent = data.length + ' staff';
+
+  var active = curTab === 'all' ? TRN :
+               curTab === 'other' ? [] :
+               TRN.filter(function(t) { return t.tab === curTab; });
+
+  var html = '';
+  for (var i = 0; i < data.length; i++) {
+    var s = data[i];
+    var pc = prioColor(s);
+    html += '<tr style="border-left:3px solid ' + pc + '">';
+    html += '<td class="tno">' + (i + 1) + '</td>';
+    html += '<td class="tname">' + escH(s.name) + '</td>';
+    html += '<td class="twtp">' + escH(s.wtp) + '</td>';
+    var dg = s.desig.length > 24 ? s.desig.slice(0, 22) + '&hellip;' : s.desig;
+    html += '<td class="tdes" title="' + escH(s.desig) + '">' + escH(dg) + '</td>';
+    html += '<td><span class="tcat">' + escH(s.cat) + '</span></td>';
+
+    active.forEach(function(t) {
+      html += '<td class="tcert">' + escH(s[t.key + '_disp'] || '—') + '</td>';
+      html += '<td class="texp" style="color:' + expColor(s[t.key + '_stat']) + '">' + escH(s[t.key + '_exp'] || '—') + '</td>';
+      html += '<td>' + mkBadge(s[t.key + '_stat']) + '</td>';
+    });
+
+    if (curTab === 'other' || curTab === 'all') {
+      var ors = OTHER.filter(function(r) { return r.name.toLowerCase() === s.name.toLowerCase(); });
+      if (ors.length) {
+        html += '<td>' + ors.map(function(r) {
+          return '<span class="bo" title="' + escH(r.cert) + ' | ' + escH(r.memo) + '">' + escH(r.type) + (r.expiry ? ' (exp ' + escH(r.expiry) + ')' : '') + '</span>';
+        }).join(' ') + '</td>';
+      } else {
+        html += '<td style="color:var(--mut);font-size:10px">—</td>';
+      }
+    }
+    html += '</tr>';
+  }
+  tb.innerHTML = html;
+}
+
+function updateSummary(data) {
+  var cnt = function(st) {
+    return data.filter(function(s) {
+      return TRN.some(function(t) { return s[t.key + '_stat'] === st; });
+    }).length;
+  };
+  document.getElementById('n-all').textContent = data.length;
+  document.getElementById('n-exp').textContent = cnt('EXPIRED');
+  document.getElementById('n-dun').textContent = cnt('DUE THIS YEAR');
+  document.getElementById('n-dnx').textContent = cnt('DUE NEXT YEAR');
+  document.getElementById('n-val').textContent = data.filter(function(s) {
+    return TRN.every(function(t) { return s[t.key + '_stat'] === 'VALID'; });
+  }).length;
+  document.getElementById('n-non').textContent = cnt('NOT TRAINED');
+  var crit = data.filter(function(s) {
+    return TRN.some(function(t) { return s[t.key + '_stat'] === 'EXPIRED' || s[t.key + '_stat'] === 'DUE THIS YEAR'; });
+  }).length;
+  document.getElementById('alertBox').style.display = crit > 0 ? 'flex' : 'none';
+  document.getElementById('alertN').textContent = crit;
+}
+
+function applyFilters() {
+  var srch = document.getElementById('srch').value.toLowerCase();
+  var wtp  = document.getElementById('fWTP').value;
+  var stat = document.getElementById('fStat').value || actStat;
+
+  var f = DATA.filter(function(s) {
+    if (srch && (s.name + ' ' + s.wtp + ' ' + s.desig + ' ' + s.cat).toLowerCase().indexOf(srch) < 0) return false;
+    if (wtp && s.wtp !== wtp) return false;
+    if (curTab === 'other') {
+      return OTHER.some(function(r) { return r.name.toLowerCase() === s.name.toLowerCase(); });
+    }
+    if (stat) {
+      if (curTab !== 'all') {
+        var t = TRN.filter(function(t) { return t.tab === curTab; })[0];
+        return t && s[t.key + '_stat'] === stat;
+      }
+      return TRN.some(function(t) { return s[t.key + '_stat'] === stat; });
+    }
+    return true;
+  });
+
+  if (skKey) {
+    f.sort(function(a, b) {
+      var va = a[skKey] || '', vb = b[skKey] || '';
+      if (!isNaN(va) && !isNaN(vb)) { va = +va; vb = +vb; }
+      if (va < vb) return skAsc ? -1 : 1;
+      if (va > vb) return skAsc ? 1 : -1;
+      return 0;
+    });
+  }
+  render(f);
+  updateSummary(f);
+}
+
+function filterStat(st) {
+  actStat = st;
+  document.getElementById('fStat').value = st;
+  document.querySelectorAll('.scard').forEach(function(c) { c.classList.remove('active'); });
+  var map = {'':'sc-all',EXPIRED:'sc-exp','DUE THIS YEAR':'sc-dun','DUE NEXT YEAR':'sc-dnx',VALID:'sc-val','NOT TRAINED':'sc-non'};
+  var el = document.getElementById(map[st] || 'sc-all');
+  if (el) el.classList.add('active');
+  applyFilters();
+}
+
+function resetAll() {
+  document.getElementById('srch').value = '';
+  document.getElementById('fWTP').value = '';
+  document.getElementById('fStat').value = '';
+  actStat = '';
+  document.querySelectorAll('.scard').forEach(function(c) { c.classList.remove('active'); });
+  document.getElementById('sc-all').classList.add('active');
+  applyFilters();
+}
+
+function fmtDate(d) {
+  d = d || new Date();
+  var M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return String(d.getDate()).padStart(2,'0') + ' ' + M[d.getMonth()] + ' ' + d.getFullYear();
+}
+function dateCode() {
+  var d = new Date();
+  return d.getFullYear() + String(d.getMonth()+1).padStart(2,'0') + String(d.getDate()).padStart(2,'0');
+}
+
+function actionText(s) {
+  var p = [], y = new Date().getFullYear();
+  TRN.forEach(function(t) {
+    var st = s[t.key + '_stat'];
+    if (st === 'EXPIRED')       p.push(t.label + ': RENEW NOW');
+    else if (st === 'DUE THIS YEAR') p.push(t.label + ': Renew before end ' + y);
+    else if (st === 'DUE NEXT YEAR') p.push(t.label + ': Plan renewal ' + (y+1));
+    else if (st === 'NOT TRAINED')   p.push(t.label + ': Schedule training');
+  });
+  return p.length ? p.join(' | ') : 'All On Track';
+}
+
+var HDRS = ['No.','Staff Name','WTP / Location','Designation','Category',
+  'AESP Cert','AESP Expiry','AESP Status','FA Cert','FA Expiry','FA Status',
+  'Chem Cert','Chem Expiry','Chem Status','Hearing Cert','Hearing Expiry','Hearing Status','Action Required'];
+var COLS = [{wch:5},{wch:26},{wch:20},{wch:22},{wch:12},
+  {wch:13},{wch:14},{wch:15},{wch:13},{wch:14},{wch:15},
+  {wch:13},{wch:14},{wch:15},{wch:13},{wch:14},{wch:15},{wch:32}];
+
+function mkRow(s, i) {
+  var r = [i+1, s.name, s.wtp, s.desig, s.cat];
+  TRN.forEach(function(t) { r.push(s[t.key+'_disp']||'', s[t.key+'_exp']||'', s[t.key+'_stat']); });
+  r.push(actionText(s));
+  return r;
+}
+
+function sumSheet(wb, data, title) {
+  var rows = [[title],['Generated: ' + fmtDate() + '  |  Total Staff: ' + data.length],[],
+    ['Training Type','Expired','Due This Year','Due Next Year','Valid','Not Trained','Coverage %']];
+  TRN.forEach(function(t) {
+    var e=data.filter(function(s){return s[t.key+'_stat']==='EXPIRED';}).length;
+    var d=data.filter(function(s){return s[t.key+'_stat']==='DUE THIS YEAR';}).length;
+    var n=data.filter(function(s){return s[t.key+'_stat']==='DUE NEXT YEAR';}).length;
+    var v=data.filter(function(s){return s[t.key+'_stat']==='VALID';}).length;
+    var nt=data.filter(function(s){return s[t.key+'_stat']==='NOT TRAINED';}).length;
+    rows.push([t.label,e,d,n,v,nt,data.length>0?Math.round(v/data.length*100)+'%':'0%']);
+  });
+  var ws = XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols'] = [{wch:26},{wch:12},{wch:16},{wch:16},{wch:12},{wch:14},{wch:12}];
+  XLSX.utils.book_append_sheet(wb, ws, 'Summary');
+}
+
+function doExport(type) {
+  document.getElementById('expOv').classList.remove('show');
+  var wb = XLSX.utils.book_new(), dc = dateCode(), td = fmtDate();
+
+  if (type === 'full') {
+    var rows = [['JWSB Full Training Status Report — ' + td],['SHE Division | ' + DATA.length + ' Staff'],[],HDRS];
+    DATA.forEach(function(s,i) { rows.push(mkRow(s,i+1)); });
+    if (OTHER.length) {
+      rows.push([],['OTHER / CUSTOM TRAINING RECORDS'],['Name','WTP','Type','Cert Date','Expiry','Memo','Remarks']);
+      OTHER.forEach(function(r,i) { rows.push([i+1,r.name,r.wtp,r.type,r.cert,r.expiry,r.memo,r.remarks]); });
+    }
+    var ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = COLS;
+    ws['!merges'] = [{s:{r:0,c:0},e:{r:0,c:17}},{s:{r:1,c:0},e:{r:1,c:17}}];
+    XLSX.utils.book_append_sheet(wb, ws, 'Full Status Report');
+    sumSheet(wb, DATA, 'Summary');
+    XLSX.writeFile(wb, 'JWSB_Full_Training_Report_' + dc + '.xlsx');
+
+  } else if (type === 'critical') {
+    var crit = DATA.filter(function(s) {
+      return TRN.some(function(t) { return s[t.key+'_stat']==='EXPIRED' || s[t.key+'_stat']==='DUE THIS YEAR'; });
+    });
+    crit.sort(function(a,b) {
+      var sa=TRN.reduce(function(n,t){return n+(a[t.key+'_stat']==='EXPIRED'?4:a[t.key+'_stat']==='DUE THIS YEAR'?2:0);},0);
+      var sb=TRN.reduce(function(n,t){return n+(b[t.key+'_stat']==='EXPIRED'?4:b[t.key+'_stat']==='DUE THIS YEAR'?2:0);},0);
+      return sb - sa;
+    });
+    var rows = [['JWSB Critical Action List — ' + td],[crit.length + ' staff require immediate action'],[],HDRS];
+    crit.forEach(function(s,i) { rows.push(mkRow(s,i+1)); });
+    var ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = COLS;
+    ws['!merges'] = [{s:{r:0,c:0},e:{r:0,c:17}},{s:{r:1,c:0},e:{r:1,c:17}}];
+    XLSX.utils.book_append_sheet(wb, ws, 'Critical Action List');
+    XLSX.writeFile(wb, 'JWSB_Critical_Action_List_' + dc + '.xlsx');
+
+  } else if (type === '6month') {
+    var f6 = DATA.filter(function(s) {
+      return TRN.some(function(t) { return s[t.key+'_stat']==='DUE THIS YEAR' || s[t.key+'_stat']==='DUE NEXT YEAR'; });
+    });
+    var fut = new Date(); fut.setMonth(fut.getMonth() + 6);
+    var rows = [['JWSB 6-Month Renewal Forecast — ' + td],['Window: ' + td + ' to ' + fmtDate(fut) + ' | ' + f6.length + ' staff affected'],[],HDRS];
+    f6.forEach(function(s,i) { rows.push(mkRow(s,i+1)); });
+    var ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = COLS;
+    ws['!merges'] = [{s:{r:0,c:0},e:{r:0,c:17}},{s:{r:1,c:0},e:{r:1,c:17}}];
+    XLSX.utils.book_append_sheet(wb, ws, '6-Month Forecast');
+    var bk=[['6-Month Breakdown'],[''],[  'Training Type','Due This Year','Due Next Year','Total Pax','Validity','Next Renewal']];
+    TRN.forEach(function(t) {
+      var dy=DATA.filter(function(s){return s[t.key+'_stat']==='DUE THIS YEAR';}).length;
+      var dn=DATA.filter(function(s){return s[t.key+'_stat']==='DUE NEXT YEAR';}).length;
+      bk.push([t.label,dy,dn,dy+dn,t.validity+' year(s)',String(new Date().getFullYear()+(dy>0?0:1))]);
+    });
+    var ws2=XLSX.utils.aoa_to_sheet(bk); ws2['!cols']=[{wch:26},{wch:16},{wch:16},{wch:14},{wch:12},{wch:14}];
+    XLSX.utils.book_append_sheet(wb, ws2, 'Breakdown');
+    XLSX.writeFile(wb, 'JWSB_6Month_Forecast_' + dc + '.xlsx');
+
+  } else if (type === 'wtp') {
+    var wtps = ['Head Office','Moyog WTP','Kasigui WTP','Papar WTP','Telibong WTP','Telibong 2 WTP','Tamparuli & Tuaran WTP','KKIP Warehouse'];
+    sumSheet(wb, DATA, 'JWSB Training Report by WTP — ' + td);
+    wtps.forEach(function(w) {
+      var wd = DATA.filter(function(s) { return s.wtp === w; });
+      if (!wd.length) return;
+      var cr = wd.filter(function(s){return TRN.some(function(t){return s[t.key+'_stat']==='EXPIRED'||s[t.key+'_stat']==='DUE THIS YEAR';});}).length;
+      var rows = [[w + ' — Training Status — ' + td],['Staff: ' + wd.length + ' | Critical: ' + cr],[],HDRS];
+      wd.forEach(function(s,i) { rows.push(mkRow(s,i+1)); });
+      var ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = COLS;
+      ws['!merges'] = [{s:{r:0,c:0},e:{r:0,c:17}},{s:{r:1,c:0},e:{r:1,c:17}}];
+      XLSX.utils.book_append_sheet(wb, ws, w.replace(' WTP','').replace(' & ','&').replace(' Warehouse','').slice(0,31));
+    });
+    XLSX.writeFile(wb, 'JWSB_Report_By_WTP_' + dc + '.xlsx');
+  }
+}
+
+function saveTraining() {
+  var name    = document.getElementById('aName').value.trim();
+  var wtp     = document.getElementById('aWTP').value;
+  var type    = document.getElementById('aType').value;
+  var custom  = document.getElementById('aCustom').value.trim();
+  var cert    = document.getElementById('aCert').value;
+  var expiry  = document.getElementById('aExpiry').value;
+  var memo    = document.getElementById('aMemo').value.trim();
+  var val     = parseInt(document.getElementById('aValidity').value) || 0;
+  var remarks = document.getElementById('aRemarks').value.trim();
+
+  if (!name || !type || !cert) { alert('Please fill in: Staff Name, Training Type and Cert Date.'); return; }
+  if (type === 'other' && !custom) { alert('Please specify the training name.'); return; }
+
+  var valMap = {aesp:3,fa:3,chem:2,hear:1};
+  var typeLabel = type === 'other' ? custom : ({aesp:'AESP / AGT',fa:'First Aid & CPR',chem:'Safe Chemical Handling',hear:'Hearing Conservation'}[type]);
+  var validity  = val || valMap[type] || 0;
+
+  if (type !== 'other') {
+    var certKey = {aesp:'aesp_cert',fa:'fa_cert',chem:'chem_cert',hear:'hear_cert'}[type];
+    DATA.forEach(function(s) {
+      if (s.name.toLowerCase() === name.toLowerCase()) {
+        s[certKey] = cert;
+        s[type+'_stat'] = computeStatus(cert, validity);
+        s[type+'_exp']  = computeExpiry(cert, validity);
+        s[type+'_disp'] = certDisp(cert);
+      }
+    });
+  }
+
+  OTHER.push({name:name,wtp:wtp,type:typeLabel,cert:cert,
+    expiry:expiry || (validity ? computeExpiry(cert, validity) : ''),
+    memo:memo, remarks:remarks});
+
+  document.getElementById('succMsg').style.display = 'block';
+  ['aName','aCert','aExpiry','aMemo','aValidity','aCustom','aRemarks'].forEach(function(id) { document.getElementById(id).value = ''; });
+  document.getElementById('aType').value = '';
+  document.getElementById('aWTP').value = '';
+  document.getElementById('customDiv').style.display = 'none';
+  applyFilters();
+  setTimeout(function() { document.getElementById('addOv').classList.remove('show'); }, 1500);
+}
+
+// Wire up all events in init — no inline onclick
+window.addEventListener('DOMContentLoaded', function() {
+  var today = new Date(), fut = new Date(); fut.setMonth(fut.getMonth() + 6);
+  document.getElementById('dateBadge').textContent = fmtDate(today);
+  document.getElementById('footDate').textContent  = 'Data: ' + fmtDate(today);
+  document.getElementById('fWin').textContent      = fmtDate(today) + ' — ' + fmtDate(fut);
+
+  // Summary card clicks
+  document.getElementById('sc-all').onclick = function() { filterStat(''); };
+  document.getElementById('sc-exp').onclick = function() { filterStat('EXPIRED'); };
+  document.getElementById('sc-dun').onclick = function() { filterStat('DUE THIS YEAR'); };
+  document.getElementById('sc-dnx').onclick = function() { filterStat('DUE NEXT YEAR'); };
+  document.getElementById('sc-val').onclick = function() { filterStat('VALID'); };
+  document.getElementById('sc-non').onclick = function() { filterStat('NOT TRAINED'); };
+
+  // Tab clicks
+  document.getElementById('tab-all').onclick  = function() { setTab('all'); };
+  document.getElementById('tab-aesp').onclick = function() { setTab('aesp'); };
+  document.getElementById('tab-fa').onclick   = function() { setTab('fa'); };
+  document.getElementById('tab-chem').onclick = function() { setTab('chem'); };
+  document.getElementById('tab-hear').onclick = function() { setTab('hear'); };
+  document.getElementById('tab-other').onclick= function() { setTab('other'); };
+
+  // Controls
+  document.getElementById('srch').addEventListener('input', applyFilters);
+  document.getElementById('fWTP').addEventListener('change', applyFilters);
+  document.getElementById('fStat').addEventListener('change', function() { actStat = ''; applyFilters(); });
+  document.getElementById('btnRst').onclick = resetAll;
+
+  // Export modal
+  document.getElementById('btnExp').onclick  = function() { document.getElementById('expOv').classList.add('show'); };
+  document.getElementById('expClose').onclick = function() { document.getElementById('expOv').classList.remove('show'); };
+  document.getElementById('expOv').addEventListener('click', function(e) { if (e.target === this) this.classList.remove('show'); });
+  document.getElementById('e1').onclick = function() { doExport('full'); };
+  document.getElementById('e2').onclick = function() { doExport('critical'); };
+  document.getElementById('e3').onclick = function() { doExport('6month'); };
+  document.getElementById('e4').onclick = function() { doExport('wtp'); };
+
+  // Add training modal
+  document.getElementById('btnAdd').onclick   = function() {
+    var dl = document.getElementById('nameList'); dl.innerHTML = '';
+    DATA.forEach(function(s) { var o = document.createElement('option'); o.value = s.name; dl.appendChild(o); });
+    document.getElementById('succMsg').style.display = 'none';
+    document.getElementById('addOv').classList.add('show');
+  };
+  document.getElementById('addClose').onclick  = function() { document.getElementById('addOv').classList.remove('show'); };
+  document.getElementById('addCancel').onclick = function() { document.getElementById('addOv').classList.remove('show'); };
+  document.getElementById('addOv').addEventListener('click', function(e) { if (e.target === this) this.classList.remove('show'); });
+  document.getElementById('addSave').onclick   = saveTraining;
+  document.getElementById('aType').addEventListener('change', function() {
+    var type = this.value;
+    document.getElementById('customDiv').style.display = (type === 'other') ? 'block' : 'none';
+    var vm = {aesp:3,fa:3,chem:2,hear:1};
+    if (vm[type]) document.getElementById('aValidity').value = vm[type];
+    else if (type !== 'other') document.getElementById('aValidity').value = '';
+  });
+
+  // Populate names datalist
+  var dl = document.getElementById('nameList');
+  DATA.forEach(function(s) { var o = document.createElement('option'); o.value = s.name; dl.appendChild(o); });
+
+  buildHeader();
+  applyFilters();
+});
+</script>
+</body>
+</html>
